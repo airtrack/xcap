@@ -36,7 +36,18 @@ swift "${SWIFT_SCRIPT_FLAGS[@]}" "$ROOT_DIR/scripts/generate-icon.swift" \
     "$ROOT_DIR/Packaging/AppIcon.svg" \
     "$RESOURCES_DIR/AppIcon.icns"
 
-echo "==> Ad-hoc code signing $APP_BUNDLE..."
-codesign --force --deep --sign - --identifier "$BUNDLE_ID" "$APP_BUNDLE"
+SIGN_IDENTITY="${CODESIGN_IDENTITY:--}"
+if [[ "$SIGN_IDENTITY" == "-" ]]; then
+    echo "==> Ad-hoc code signing $APP_BUNDLE (stable identifier requirement)..."
+    codesign --force --deep --sign - \
+        --identifier "$BUNDLE_ID" \
+        -r="designated => identifier \"$BUNDLE_ID\"" \
+        "$APP_BUNDLE"
+else
+    echo "==> Code signing $APP_BUNDLE with identity '$SIGN_IDENTITY'..."
+    codesign --force --deep --sign "$SIGN_IDENTITY" \
+        --identifier "$BUNDLE_ID" \
+        "$APP_BUNDLE"
+fi
 
 echo "==> Built: $APP_BUNDLE"
